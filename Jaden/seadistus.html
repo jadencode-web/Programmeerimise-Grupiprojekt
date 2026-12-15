@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!--
+  Ajaplaneerija: seadistus (millal kasutaja saab õppida)
+  Vorm saadab andmed Flaskile aadressile /seadistus.
+  Iga nädalapäeva lahtri nimi on paev0 ... paev6 (0 = esmaspäev).
+-->
+<html lang="et">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seadistus · Ajaplaneerija</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+
+    <main class="sisu kitsas">
+      {% if not esimene_kord %}
+        <a href="/" class="tagasi">‹ Tagasi kava juurde</a>
+      {% endif %}
+
+      <form class="kaart" method="post" action="/seadistus">
+        <div class="kaardi-pais">
+          <h1>{% if esimene_kord %}Tere! {% endif %}Millal sa saad õppida?</h1>
+          <p>Kirjuta iga päeva kohta ajad, millal saad õppida, näiteks <b>16:00-18:00</b>. Mitu aega eralda komaga, näiteks <b>08:00-10:00, 16:00-21:00</b>. Kui sel päeval ei saa õppida, jäta lahter tühjaks.</p>
+          <p>Ajad on poole tunni täpsusega. Pärast 23:30 programm õppimist ei planeeri, sest uni on ka tähtis. Juba planeeritud ülesanded jäävad oma kohale.</p>
+        </div>
+
+        <div class="paevade-tabel">
+          {% for rida in read %}
+            <div class="seade-rida">
+              <label class="seade-paev" for="{{ rida.vali }}">{{ rida.nimi }}</label>
+              <input type="text" id="{{ rida.vali }}" name="{{ rida.vali }}" class="aegade-lahter {% if rida.viga %}vigane{% endif %}" value="{{ rida.vaartus }}" placeholder="nt 16:00-18:00">
+              {% if rida.viga %}
+                <small class="vea-tekst">{{ rida.viga }}</small>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="modal-nupud">
+          {% if not esimene_kord %}
+            <a href="/" class="nupp">Tühista</a>
+          {% endif %}
+          <button type="submit" class="nupp nupp-peamine">Salvesta</button>
+        </div>
+      </form>
+    </main>
+
+  </body>
+</html>

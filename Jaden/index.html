@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!--
+  Ajaplaneerija: põhivaade (kalender + ülesannete tabel + "Lisa ülesanne" aken)
+  Andmed tulevad Flaskist (app.py): vaade = kalendri nädal, tabel = ülesannete read.
+  {% raw %}{{ ... }}{% endraw %} paneb Pythonist tulnud väärtuse lehele,
+  {% raw %}{% for %}{% endraw %} kordab HTML-i iga elemendi jaoks nagu Pythoni for-tsükkel.
+-->
+<html lang="et">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajaplaneerija</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+
+    <!-- ========== PÄIS ========== -->
+    <header class="pais">
+      <div>
+        <h1>Sinule koostatud kava</h1>
+        <p>{{ tabel|length }} ülesannet, {{ vaade.planeeritud_tunde }} h sel nädalal planeeritud</p>
+      </div>
+      <div class="nupud">
+        <div class="nadal">
+          <a class="nool" href="/?nadal={{ vaade.nihe - 1 }}" aria-label="Eelmine nädal">‹</a>
+          <span>{{ vaade.nadal_tekst }}</span>
+          <a class="nool" href="/?nadal={{ vaade.nihe + 1 }}" aria-label="Järgmine nädal">›</a>
+        </div>
+        <a href="/seadistus" class="nupp">Seaded</a>
+        <a href="#lisa" class="nupp nupp-peamine">+ Lisa ülesanne</a>
+      </div>
+    </header>
+
+    <main class="sisu">
+
+      <!-- Teated (nt "aega jäi puudu") -->
+      {% for teade in get_flashed_messages() %}
+        <div class="teade">{{ teade }}</div>
+      {% endfor %}
+
+      <!-- ========== KALENDER ========== -->
+      <section class="kalender">
+        <div class="kalendri-ala">
+
+          <div class="paevade-rida">
+            <div></div>
+            {% for paev in vaade.paevad %}
+              <div class="paev-nimi {% if paev.tana %}tana{% endif %}"><span>{{ paev.taht }}</span><span>{{ paev.number }}</span></div>
+            {% endfor %}
+          </div>
+
+          <!-- Iga päeva veerg on jagatud pooltundideks.
+               grid-row: algus / lõpp ütleb, mis reast mis reani plokk läheb (arvutab app.py). -->
+          <div class="ruudustik">
+
+            <div class="kellaajad" style="grid-template-rows: repeat({{ vaade.kellaajad|length }}, var(--tunni-korgus))">
+              {% for kellaaeg in vaade.kellaajad %}
+                <span>{{ kellaaeg }}</span>
+              {% endfor %}
+            </div>
+
+            {% for paev in vaade.paevad %}
+              <div class="paev {% if paev.tana %}tana{% endif %}" style="grid-template-rows: repeat({{ vaade.ridu }}, calc(var(--tunni-korgus) / 2))">
+                {% for vahemik in paev.ei_sobi %}
+                  <div class="plokk blokeeritud" style="grid-row: {{ vahemik.algus }} / {{ vahemik.lopp }}"></div>
+                {% endfor %}
+                {% for plokk in paev.plokid %}
+                  <div class="plokk {{ plokk.varv }}" style="grid-row: {{ plokk.algus }} / {{ plokk.lopp }}" title="{{ plokk.nimi }} {{ plokk.aeg }}">
+                    <strong>{{ plokk.nimi }}</strong>
+                    <span>{{ plokk.aeg }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+
+          </div>
+        </div>
+
+        <div class="legend">
+          <span><i class="ruut ylesanne"></i>Planeeritud ülesanne</span>
+          <span><i class="ruut ei-sobi"></i>Ei sobi (väljaspool õppimise aega)</span>
+          <span>Pärast 90 min õppimist on 30 min paus</span>
+        </div>
+      </section>
+
+      <!-- ========== ÜLESANNETE TABEL ========== -->
+      <section class="ylesanded">
+        <h2>Kõik ülesanded</h2>
+        <div class="tabeli-ala">
+          {% if tabel|length == 0 %}
+            <p class="tuhi">Ülesandeid veel pole. Vajuta "+ Lisa ülesanne".</p>
+          {% else %}
+            <table class="tabel">
+              <thead>
+                <tr>
+                  <th>Ülesanne</th>
+                  <th>Kestus</th>
+                  <th>Planeeritud</th>
+                  <th>Tähtaeg</th>
+                  <th class="paremale"><span class="peidetud">Kustuta</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for rida in tabel %}
+                  <tr>
+                    <td><span class="nimi"><i class="tapp {{ rida.varv }}"></i>{{ rida.nimi }}</span></td>
+                    <td class="hall">{{ rida.kestus }} h</td>
+                    <td>
+                      {% if rida.puudu %}
+                        <span class="silt hoiatus">{{ rida.planeeritud_tunde }} / {{ rida.vaja_tunde }} h, aega puudu</span>
+                      {% else %}
+                        <span class="hall">{{ rida.planeeritud_tunde }} / {{ rida.vaja_tunde }} h</span>
+                      {% endif %}
+                    </td>
+                    <td class="paks">{{ rida.tahtaeg }}</td>
+                    <td class="paremale">
+                      <form method="post" action="/kustuta/{{ rida.id }}">
+                        <button type="submit" class="kustuta">Kustuta</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% endif %}
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ========== LISA ÜLESANNE (hüpikaken) ==========
+         Peidus, kuni aadressi lõpus on #lisa. Vorm saadab andmed Flaskile aadressile /lisa.
+         "name" atribuudid on nimed, millega app.py andmed kätte saab: request.form["nimi"] jne. -->
+    <div id="lisa" class="modal">
+      <form class="modal-kast" method="post" action="/lisa">
+        <div class="modal-pais">
+          <h2>Lisa ülesanne</h2>
+          <a href="#" class="sulge" aria-label="Sulge">✕</a>
+        </div>
+
+        <div class="vali">
+          <label for="nimi">Ülesande nimetus</label>
+          <input id="nimi" name="nimi" type="text" placeholder="nt Matemaatika kontrolltöö" required>
+        </div>
+
+        <div class="kaks-veergu">
+          <div class="vali">
+            <label for="kestus">Kulub umbes (tundi)</label>
+            <input id="kestus" name="kestus" type="number" min="0.5" step="0.5" placeholder="4" required>
+          </div>
+          <div class="vali">
+            <label for="tahtaeg">Tähtaeg</label>
+            <input id="tahtaeg" name="tahtaeg" type="date" min="{{ homme }}" required>
+          </div>
+        </div>
+
+        <small class="hall">Programm lisab 10% varu ja jagab töö päevade peale: kuni 90 min päevas, vajadusel rohkem. Tähtaja päeval enam ei planeerita.</small>
+
+        <div class="modal-nupud">
+          <a href="#" class="nupp">Tühista</a>
+          <button type="submit" class="nupp nupp-peamine">Lisa kavasse</button>
+        </div>
+      </form>
+    </div>
+
+  </body>
+</html>
