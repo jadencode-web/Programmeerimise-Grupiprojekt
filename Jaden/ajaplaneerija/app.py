@@ -14,7 +14,7 @@ annab programm hoiatuse. Kava salvestatakse faili andmed.json.
 Käivitamine:
 1. Paigalda Flask (ühe korra): pip install flask
 2. Käivita see fail: python app.py (või Thonnys nupp Run)
-3. Ava brauseris aadress: http://127.0.0.1:5000
+3. Ava brauseris aadress: http://127.0.0.1:5001
 4. Esimesel korral täida seadistuse lehel oma õppimise ajad,
    seejärel lisa ülesandeid nupuga "+ Lisa ülesanne".
 
@@ -332,9 +332,10 @@ def seadistus():
 
 
 def main():
-    """Käivitab veebiserveri aadressil http://127.0.0.1:5000"""
-    app.run(debug=True)
+    """Käivitab veebiserveri aadressil http://127.0.0.1:5001 (port 5000 on Macis AirPlay jaoks hõivatud)"""
+    app.run(debug=True, port=5001)
 
 
 if __name__ == "__main__":
     main()
+
